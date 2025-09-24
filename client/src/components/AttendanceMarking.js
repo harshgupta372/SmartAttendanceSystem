@@ -11,6 +11,9 @@ const AttendanceMarking = ({ user }) => {
   const [success, setSuccess] = useState('');
   const [rfidInput, setRfidInput] = useState('');
   const [recognitionResults, setRecognitionResults] = useState([]);
+  const [rfidProcessing, setRfidProcessing] = useState(false);
+  const [cameraActive, setCameraActive] = useState(false);
+  const [markingAllPresent, setMarkingAllPresent] = useState(false);
   
   const rfidInputRef = useRef(null);
 
@@ -162,25 +165,56 @@ const AttendanceMarking = ({ user }) => {
 
   const handleRfidScan = async (e) => {
     if (e.key === 'Enter' && rfidInput.trim()) {
-      try {
-        const response = await axios.post('/api/rfid-scan', {
-          rfid_tag: rfidInput.trim()
-        });
+      await processRfidAttendance();
+    }
+  };
 
-        if (response.data.success) {
-          const student = response.data.student;
-          await markAttendance(student.id, 'present');
-          setRfidInput('');
-          setSuccess(`${student.name} marked present via RFID!`);
-        } else {
-          setError('RFID tag not found. Please check the tag.');
-          setRfidInput('');
+  const processRfidAttendance = async () => {
+    if (!rfidInput.trim()) {
+      setError('❌ Please enter an RFID tag number');
+      return;
+    }
+
+    try {
+      setError('');
+      setSuccess('');
+      setRfidProcessing(true);
+      
+      const response = await axios.post('/api/rfid-scan', {
+        rfid_tag: rfidInput.trim()
+      }, {
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem('token')}` 
         }
-      } catch (error) {
-        setError('RFID scan failed. Please try again.');
+      });
+
+      if (response.data.success) {
+        const student = response.data.student;
+        const attendance = response.data.attendance;
         setRfidInput('');
-        console.error('RFID scan error:', error);
+        setSuccess(`✅ ${student.name} (${student.roll_number}) marked present via RFID at ${attendance.time_in}!` );
+        
+        // Refresh students list to update attendance status
+        fetchStudents();
+        
+        // Auto-clear success message after 5 seconds
+        setTimeout(() => setSuccess(''), 5000);
+      } else {
+        setError(`❌ ${response.data.message}` );
+        setRfidInput('');
+        
+        // Auto-clear error message after 3 seconds
+        setTimeout(() => setError(''), 3000);
       }
+    } catch (error) {
+      setError('❌ RFID scan failed. Please try again.');
+      setRfidInput('');
+      console.error('RFID scan error:', error);
+      
+      // Auto-clear error message after 3 seconds
+      setTimeout(() => setError(''), 3000);
+    } finally {
+      setRfidProcessing(false);
     }
   };
 
@@ -191,6 +225,49 @@ const AttendanceMarking = ({ user }) => {
     );
   };
 
+  const markAllRecognizedPresent = async () => {
+    if (recognitionResults.length === 0) return;
+    
+    setMarkingAllPresent(true);
+    setError('');
+    setSuccess('');
+    
+    try {
+      let successCount = 0;
+      let errorCount = 0;
+      
+      for (const student of recognitionResults) {
+        try {
+          await markAttendance(student.id, 'present');
+          successCount++;
+        } catch (error) {
+          errorCount++;
+          console.error(`Failed to mark attendance for ${student.name}:` , error);
+        }
+      }
+      
+      if (successCount > 0) {
+        setSuccess(`✅ Successfully marked ${successCount} student(s) present via facial recognition!` );
+        setRecognitionResults([]); // Clear all results after marking
+        
+        // Auto-clear success message after 5 seconds
+        setTimeout(() => setSuccess(''), 5000);
+      }
+      
+      if (errorCount > 0) {
+        setError(`❌ Failed to mark ${errorCount} student(s). Please try again.` );
+        setTimeout(() => setError(''), 3000);
+      }
+      
+    } catch (error) {
+      setError('❌ Failed to mark attendance for recognized students.');
+      console.error('Bulk attendance marking error:', error);
+      setTimeout(() => setError(''), 3000);
+    } finally {
+      setMarkingAllPresent(false);
+    }
+  };
+
   if (loading) {
     return <div className="loading">Loading students...</div>;
   }
@@ -198,10 +275,10 @@ const AttendanceMarking = ({ user }) => {
   return (
     <div>
       <div style={{ marginBottom: '30px' }}>
-        <h1 style={{ color: '#333', marginBottom: '10px' }}>
+        <h1 style={{ color: 'var(--text-primary)', marginBottom: '10px' }}>
           📝 Mark Attendance
         </h1>
-        <p style={{ color: '#666', fontSize: '1.1rem' }}>
+        <p style={{ color: 'var(--text-primary)', fontSize: '1.1rem' }}>
           {moment().format('MMMM Do, YYYY')} - Choose your preferred method
         </p>
       </div>
@@ -211,7 +288,7 @@ const AttendanceMarking = ({ user }) => {
 
       {/* Method Selection */}
       <div className="card">
-        <h2 style={{ marginBottom: '20px', color: '#333' }}>🔧 Attendance Method</h2>
+        <h2 style={{ marginBottom: '20px', color: 'var(--text-primary)' }}>🔧 Attendance Method</h2>
         <div style={{ 
           display: 'grid', 
           gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', 
@@ -219,21 +296,21 @@ const AttendanceMarking = ({ user }) => {
           marginBottom: '20px'
         }}>
           <button
-            className={`btn ${attendanceMethod === 'manual' ? 'btn-primary' : 'btn-secondary'}`}
+            className={`btn ${attendanceMethod === 'manual' ? 'btn-primary' : 'btn-secondary'}` }
             onClick={() => setAttendanceMethod('manual')}
             style={{ padding: '15px' }}
           >
             ✋ Manual
           </button>
           <button
-            className={`btn ${attendanceMethod === 'facial' ? 'btn-primary' : 'btn-secondary'}`}
+            className={`btn ${attendanceMethod === 'facial' ? 'btn-primary' : 'btn-secondary'}` }
             onClick={() => setAttendanceMethod('facial')}
             style={{ padding: '15px' }}
           >
             📷 Facial Recognition
           </button>
           <button
-            className={`btn ${attendanceMethod === 'rfid' ? 'btn-primary' : 'btn-secondary'}`}
+            className={`btn ${attendanceMethod === 'rfid' ? 'btn-primary' : 'btn-secondary'}` }
             onClick={() => setAttendanceMethod('rfid')}
             style={{ padding: '15px' }}
           >
@@ -246,8 +323,8 @@ const AttendanceMarking = ({ user }) => {
       {attendanceMethod === 'rfid' && (
         <div className="card">
           <div className="rfid-scanner">
-            <h2 style={{ marginBottom: '20px' }}>🏷️ RFID Scanner</h2>
-            <p style={{ marginBottom: '20px', opacity: 0.9 }}>
+            <h2 style={{ marginBottom: '20px', color: 'var(--text-primary)' }}>🏷️ RFID Scanner</h2>
+            <p style={{ marginBottom: '20px', opacity: 0.9, color: 'var(--text-primary)' }}>
               Scan or enter RFID tag number and press Enter
             </p>
             <input
@@ -259,10 +336,77 @@ const AttendanceMarking = ({ user }) => {
               onKeyPress={handleRfidScan}
               placeholder="Scan RFID tag here..."
               autoFocus
+              style={{
+                width: '100%',
+                padding: '15px',
+                fontSize: '18px',
+                border: '2px solid #667eea',
+                borderRadius: '8px',
+                marginBottom: '15px',
+                textAlign: 'center',
+                fontWeight: 'bold'
+              }}
             />
-            <p style={{ fontSize: '0.9rem', opacity: 0.8, marginTop: '10px' }}>
-              Focus will automatically return to this field after each scan
+            
+            <button
+              onClick={processRfidAttendance}
+              disabled={!rfidInput.trim() || rfidProcessing}
+              style={{
+                width: '100%',
+                padding: '15px 30px',
+                fontSize: '16px',
+                fontWeight: 'bold',
+                color: 'white',
+                backgroundColor: rfidProcessing ? '#ffc107' : 
+                                (rfidInput.trim() ? '#28a745' : '#6c757d'),
+                border: 'none',
+                borderRadius: '8px',
+                cursor: (rfidInput.trim() && !rfidProcessing) ? 'pointer' : 'not-allowed',
+                marginBottom: '15px',
+                transition: 'all 0.3s ease',
+                opacity: rfidProcessing ? 0.8 : 1
+              }}
+              onMouseOver={(e) => {
+                if (rfidInput.trim() && !rfidProcessing) {
+                  e.target.style.backgroundColor = '#218838';
+                  e.target.style.transform = 'translateY(-2px)';
+                }
+              }}
+              onMouseOut={(e) => {
+                if (rfidInput.trim() && !rfidProcessing) {
+                  e.target.style.backgroundColor = '#28a745';
+                  e.target.style.transform = 'translateY(0)';
+                }
+              }}
+            >
+              {rfidProcessing ? '⏳ Processing RFID...' : '🏷️ Mark Attendance with RFID'}
+            </button>
+            
+            <p style={{ fontSize: '0.9rem', opacity: 0.8, marginTop: '10px', color: 'var(--text-secondary)' }}>
+              💡 Enter RFID tag and click the button above, or press Enter
             </p>
+            
+            <div style={{ 
+              marginTop: '20px', 
+              padding: '15px', 
+              backgroundColor: 'var(--background-color)', 
+              borderRadius: '8px',
+              fontSize: '0.85rem',
+              border: '1px solid var(--border-color)'
+            }}>
+              <h4 style={{ marginBottom: '10px', color: 'var(--text-primary)' }}>Sample RFID Tags for Testing:</h4>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '10px' }}>
+                <div style={{ color: 'var(--text-primary)' }}><strong>RFID001</strong> - Arjun Patel (5A001)</div>
+                <div style={{ color: 'var(--text-primary)' }}><strong>RFID002</strong> - Priya Sharma (5A002)</div>
+                <div style={{ color: 'var(--text-primary)' }}><strong>RFID012</strong> - Rahul Kumar (4A001)</div>
+                <div style={{ color: 'var(--text-primary)' }}><strong>RFID023</strong> - Vikram Singh (3A001)</div>
+                <div style={{ color: 'var(--text-primary)' }}><strong>RFID007</strong> - Rohit Verma (5B001)</div>
+                <div style={{ color: 'var(--text-primary)' }}><strong>RFID030</strong> - Gita Patel (3B002)</div>
+              </div>
+              <p style={{ marginTop: '10px', color: 'var(--text-secondary)', fontSize: '0.8rem' }}>
+                💡 Tip: Type any of these RFID tags above and press Enter to mark attendance
+              </p>
+            </div>
           </div>
         </div>
       )}
@@ -270,17 +414,64 @@ const AttendanceMarking = ({ user }) => {
       {/* Facial Recognition */}
       {attendanceMethod === 'facial' && (
         <div className="card">
-          <h2 style={{ marginBottom: '20px', color: '#333' }}>📷 Real-Time Facial Recognition</h2>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+            <h2 style={{ color: 'var(--text-primary)', margin: 0 }}>📷 Real-Time Facial Recognition</h2>
+            <div style={{ display: 'flex', gap: '10px' }}>
+              <button
+                onClick={() => {
+                  setCameraActive(!cameraActive);
+                  if (cameraActive) {
+                    // Clear results when stopping camera
+                    setRecognitionResults([]);
+                    setSuccess('');
+                  }
+                }}
+                className={`btn ${cameraActive ? 'btn-danger' : 'btn-success'}` }
+                style={{ 
+                  padding: '8px 16px',
+                  fontSize: '0.9rem',
+                  fontWeight: 'bold'
+                }}
+              >
+                {cameraActive ? '🛑 Stop Camera' : '📹 Start Camera'}
+              </button>
+              
+              {recognitionResults.length > 0 && (
+                <button
+                  onClick={() => {
+                    setRecognitionResults([]);
+                    setSuccess('Recognition results cleared.');
+                  }}
+                  className="btn btn-warning"
+                  style={{ 
+                    padding: '8px 16px',
+                    fontSize: '0.9rem'
+                  }}
+                >
+                  🧹 Clear Results
+                </button>
+              )}
+            </div>
+          </div>
           
           <FaceRecognition
             students={students}
-            isActive={attendanceMethod === 'facial'}
+            isActive={attendanceMethod === 'facial' && cameraActive}
             onRecognitionResult={(recognizedStudents) => {
-              setRecognitionResults(recognizedStudents);
-              if (recognizedStudents.length > 0) {
-                setSuccess(`Found ${recognizedStudents.length} student(s)! Click to mark attendance.`);
-              }
+              // Cumulative results - add new students without removing existing ones
+              setRecognitionResults(prevResults => {
+                const existingIds = prevResults.map(r => r.id);
+                const newStudents = recognizedStudents.filter(student => !existingIds.includes(student.id));
+                const updatedResults = [...prevResults, ...newStudents];
+                
+                if (newStudents.length > 0) {
+                  setSuccess(`Added ${newStudents.length} new student(s)! Total: ${updatedResults.length} students detected.` );
+                }
+                
+                return updatedResults;
+              });
             }}
+            onCameraStatusChange={setCameraActive}
           />
 
           {/* Recognition Results */}
@@ -293,20 +484,38 @@ const AttendanceMarking = ({ user }) => {
                 marginBottom: '20px',
                 border: '2px solid #4caf50'
               }}>
-                <h3 style={{ color: '#2e7d32', marginBottom: '10px', display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  🎯 Face Recognition Results
-                  <span style={{ 
-                    fontSize: '0.8rem', 
-                    backgroundColor: '#4caf50', 
-                    color: 'white', 
-                    padding: '4px 8px', 
-                    borderRadius: '12px' 
-                  }}>
-                    {recognitionResults.length} student(s) found
-                  </span>
-                </h3>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+                  <h3 style={{ color: '#2e7d32', margin: 0, display: 'flex', alignItems: 'center', gap: '10px' }}>
+                    🎯 Face Recognition Results
+                    <span style={{ 
+                      fontSize: '0.8rem', 
+                      backgroundColor: '#4caf50', 
+                      color: 'white', 
+                      padding: '4px 8px', 
+                      borderRadius: '12px' 
+                    }}>
+                      {recognitionResults.length} student(s) found
+                    </span>
+                  </h3>
+                  
+                  <button
+                    onClick={markAllRecognizedPresent}
+                    disabled={markingAllPresent || recognitionResults.length === 0}
+                    className="btn btn-success"
+                    style={{
+                      padding: '10px 20px',
+                      fontSize: '0.9rem',
+                      fontWeight: 'bold',
+                      backgroundColor: markingAllPresent ? '#ffc107' : '#28a745',
+                      borderColor: markingAllPresent ? '#ffc107' : '#28a745',
+                      opacity: markingAllPresent ? 0.8 : 1
+                    }}
+                  >
+                    {markingAllPresent ? '⏳ Marking All...' : '✅ Mark All Present'}
+                  </button>
+                </div>
                 <p style={{ color: '#2e7d32', margin: 0, fontSize: '0.9rem' }}>
-                  Click "Mark Present" for each recognized student to record their attendance.
+                  Click "Mark Present" for individual students or "Mark All Present" to mark everyone at once.
                 </p>
               </div>
               
@@ -371,14 +580,15 @@ const AttendanceMarking = ({ user }) => {
       {attendanceMethod === 'manual' && (
         <div className="card">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-            <h2 style={{ color: '#333', margin: 0 }}>✋ Manual Attendance</h2>
+            <h2 style={{ color: 'var(--text-primary)', margin: 0 }}>✋ Manual Attendance</h2>
             <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
               <div style={{ 
                 fontSize: '0.9rem', 
-                color: '#666',
-                backgroundColor: '#f8f9fa',
+                color: 'var(--text-primary)',
+                backgroundColor: 'var(--background-color)',
                 padding: '8px 12px',
-                borderRadius: '6px'
+                borderRadius: '6px',
+                border: '1px solid var(--border-color)'
               }}>
                 👥 {students.length} students loaded
               </div>
@@ -397,9 +607,10 @@ const AttendanceMarking = ({ user }) => {
             <div style={{ 
               textAlign: 'center', 
               padding: '40px', 
-              color: '#666',
-              backgroundColor: '#f8f9fa',
-              borderRadius: '8px'
+              color: 'var(--text-secondary)',
+              backgroundColor: 'var(--background-color)',
+              borderRadius: '8px',
+              border: '1px solid var(--border-color)'
             }}>
               <div style={{ fontSize: '3rem', marginBottom: '10px' }}>👥</div>
               <h3>No students found</h3>
@@ -416,7 +627,7 @@ const AttendanceMarking = ({ user }) => {
                         Class {student.class}{student.section} • Roll: {student.roll_number}
                       </div>
                       {student.parent_contact && (
-                        <div style={{ fontSize: '0.8rem', color: '#888' }}>
+                        <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
                           📞 {student.parent_contact}
                         </div>
                       )}
@@ -458,13 +669,13 @@ const AttendanceMarking = ({ user }) => {
       )}
 
       {/* Instructions */}
-      <div className="card" style={{ backgroundColor: '#f8f9fa' }}>
-        <h3 style={{ color: '#333', marginBottom: '15px' }}>💡 Instructions</h3>
-        <div style={{ fontSize: '0.9rem', color: '#666', lineHeight: '1.6' }}>
+      <div className="card">
+        <h3 style={{ color: 'var(--text-primary)', marginBottom: '15px' }}>💡 Instructions</h3>
+        <div style={{ fontSize: '0.9rem', color: 'var(--text-primary)', lineHeight: '1.6' }}>
           <p><strong>Manual:</strong> Click Present/Absent buttons for each student individually.</p>
           <p><strong>Facial Recognition:</strong> Use camera to automatically identify students (demo mode).</p>
           <p><strong>RFID:</strong> Scan student RFID tags or enter tag numbers manually.</p>
-          <p style={{ marginTop: '15px', padding: '10px', backgroundColor: '#fff3cd', borderRadius: '4px', color: '#856404' }}>
+          <p style={{ marginTop: '15px', padding: '10px', backgroundColor: 'rgba(255, 193, 7, 0.1)', borderRadius: '4px', color: 'var(--warning-color)', border: '1px solid rgba(255, 193, 7, 0.3)' }}>
             <strong>Note:</strong> This is a prototype system. Facial recognition uses mock data for demonstration purposes.
           </p>
         </div>

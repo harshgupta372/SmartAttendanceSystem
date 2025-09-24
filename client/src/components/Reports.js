@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import moment from 'moment';
+import { Icon } from './Icons';
 
 const Reports = ({ user }) => {
   const [attendanceData, setAttendanceData] = useState([]);
@@ -292,16 +293,23 @@ const Reports = ({ user }) => {
     printWindow.print();
   };
 
-  const summaryData = generateSummaryReport();
+  // const summaryData = generateSummaryReport(); // Currently unused
   const classWiseData = getClassWiseReport();
 
   return (
     <div>
       <div style={{ marginBottom: '30px' }}>
-        <h1 style={{ color: '#333', marginBottom: '10px' }}>
-          📊 Reports & Analytics
+        <h1 style={{ 
+          color: 'var(--text-primary)', 
+          marginBottom: '10px',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '10px'
+        }}>
+          <Icon name="BarChart" size={28} color="var(--primary-color)" />
+          Reports & Analytics
         </h1>
-        <p style={{ color: '#666', fontSize: '1.1rem' }}>
+        <p style={{ color: 'var(--text-secondary)', fontSize: '1.1rem' }}>
           View attendance reports and generate insights
         </p>
       </div>
@@ -310,7 +318,16 @@ const Reports = ({ user }) => {
 
       {/* Report Controls */}
       <div className="card">
-        <h2 style={{ marginBottom: '20px', color: '#333' }}>🔧 Report Settings</h2>
+        <h2 style={{ 
+          marginBottom: '20px', 
+          color: 'var(--text-primary)',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '10px'
+        }}>
+          <Icon name="Settings" size={24} color="var(--primary-color)" />
+          Report Settings
+        </h2>
         
         <div style={{ 
           display: 'grid', 
@@ -374,69 +391,6 @@ const Reports = ({ user }) => {
             {loading ? '🔄 Loading...' : '🔍 Generate Report'}
           </button>
           <button
-            onClick={() => {
-              // Generate mock attendance data for testing
-              const mockData = [
-                {
-                  date: selectedDate,
-                  name: 'Arjun Patel',
-                  roll_number: '5A001',
-                  class: '5',
-                  section: 'A',
-                  status: 'present',
-                  time_in: '09:15:00',
-                  method: 'manual'
-                },
-                {
-                  date: selectedDate,
-                  name: 'Priya Sharma',
-                  roll_number: '5A002',
-                  class: '5',
-                  section: 'A',
-                  status: 'present',
-                  time_in: '09:20:00',
-                  method: 'facial'
-                },
-                {
-                  date: selectedDate,
-                  name: 'Rahul Kumar',
-                  roll_number: '4B001',
-                  class: '4',
-                  section: 'B',
-                  status: 'absent',
-                  time_in: '',
-                  method: 'manual'
-                },
-                {
-                  date: selectedDate,
-                  name: 'Sneha Gupta',
-                  roll_number: '4B002',
-                  class: '4',
-                  section: 'B',
-                  status: 'present',
-                  time_in: '09:10:00',
-                  method: 'rfid'
-                },
-                {
-                  date: selectedDate,
-                  name: 'Vikram Singh',
-                  roll_number: '3A001',
-                  class: '3',
-                  section: 'A',
-                  status: 'present',
-                  time_in: '09:25:00',
-                  method: 'facial'
-                }
-              ];
-              setAttendanceData(mockData);
-              alert('Demo attendance data loaded! Now you can test CSV export and print features.');
-            }}
-            className="btn btn-info"
-            style={{ fontSize: '0.9rem' }}
-          >
-            🧪 Load Demo Data
-          </button>
-          <button
             onClick={exportToCSV}
             className="btn btn-success"
             title={!attendanceData.length ? 'Will export demo data since no real data is available' : 'Export current attendance data'}
@@ -456,23 +410,48 @@ const Reports = ({ user }) => {
       {/* Summary Statistics */}
       {stats && (
         <div className="card">
-          <h2 style={{ marginBottom: '20px', color: '#333' }}>📈 Summary Statistics</h2>
+          <h2 style={{ 
+            marginBottom: '20px', 
+            color: 'var(--text-primary)',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '10px'
+          }}>
+            <Icon name="BarChart" size={24} color="var(--primary-color)" />
+            Summary Statistics
+          </h2>
           <div className="stats-grid">
-            <div className="stat-card" style={{ background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' }}>
-              <div className="stat-number">{stats.totalStudents}</div>
-              <div className="stat-label">Total Students</div>
+            <div className="stat-card" style={{ 
+              background: 'var(--surface-color)', 
+              border: '1px solid var(--border-color)',
+              borderLeft: '4px solid #667eea'
+            }}>
+              <div className="stat-number" style={{ color: '#667eea' }}>{stats.totalStudents}</div>
+              <div className="stat-label" style={{ color: 'var(--text-secondary)' }}>Total Students</div>
             </div>
-            <div className="stat-card" style={{ background: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)' }}>
-              <div className="stat-number">{stats.presentToday}</div>
-              <div className="stat-label">Present Today</div>
+            <div className="stat-card" style={{ 
+              background: 'var(--surface-color)', 
+              border: '1px solid var(--border-color)',
+              borderLeft: '4px solid #34a853'
+            }}>
+              <div className="stat-number" style={{ color: '#34a853' }}>{stats.presentToday}</div>
+              <div className="stat-label" style={{ color: 'var(--text-secondary)' }}>Present Today</div>
             </div>
-            <div className="stat-card" style={{ background: 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)' }}>
-              <div className="stat-number">{stats.weeklyAverage}</div>
-              <div className="stat-label">Weekly Average</div>
+            <div className="stat-card" style={{ 
+              background: 'var(--surface-color)', 
+              border: '1px solid var(--border-color)',
+              borderLeft: '4px solid #4285f4'
+            }}>
+              <div className="stat-number" style={{ color: '#4285f4' }}>{stats.weeklyAverage}</div>
+              <div className="stat-label" style={{ color: 'var(--text-secondary)' }}>Weekly Average</div>
             </div>
-            <div className="stat-card" style={{ background: 'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)' }}>
-              <div className="stat-number">{stats.attendanceRate}%</div>
-              <div className="stat-label">Attendance Rate</div>
+            <div className="stat-card" style={{ 
+              background: 'var(--surface-color)', 
+              border: '1px solid var(--border-color)',
+              borderLeft: '4px solid #1a73e8'
+            }}>
+              <div className="stat-number" style={{ color: '#1a73e8' }}>{stats.attendanceRate}%</div>
+              <div className="stat-label" style={{ color: 'var(--text-secondary)' }}>Attendance Rate</div>
             </div>
           </div>
         </div>
@@ -481,42 +460,95 @@ const Reports = ({ user }) => {
       {/* Class-wise Report */}
       {classWiseData.length > 0 && (
         <div className="card">
-          <h2 style={{ marginBottom: '20px', color: '#333' }}>🏫 Class-wise Attendance</h2>
+          <h2 style={{ 
+            marginBottom: '20px', 
+            color: 'var(--text-primary)',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '10px'
+          }}>
+            <Icon name="School" size={24} color="var(--primary-color)" />
+            Class-wise Attendance
+          </h2>
           <div style={{ overflowX: 'auto' }}>
             <table style={{ 
               width: '100%', 
               borderCollapse: 'collapse',
-              backgroundColor: 'white'
+              backgroundColor: 'var(--surface-color)'
             }}>
               <thead>
-                <tr style={{ backgroundColor: '#f5f5f5' }}>
-                  <th style={{ padding: '12px', border: '1px solid #ddd', textAlign: 'left' }}>Class</th>
-                  <th style={{ padding: '12px', border: '1px solid #ddd', textAlign: 'center' }}>Present</th>
-                  <th style={{ padding: '12px', border: '1px solid #ddd', textAlign: 'center' }}>Absent</th>
-                  <th style={{ padding: '12px', border: '1px solid #ddd', textAlign: 'center' }}>Total</th>
-                  <th style={{ padding: '12px', border: '1px solid #ddd', textAlign: 'center' }}>Percentage</th>
+                <tr style={{ backgroundColor: 'var(--background-color)' }}>
+                  <th style={{ 
+                    padding: '12px', 
+                    border: '1px solid var(--border-color)', 
+                    textAlign: 'left',
+                    color: 'var(--text-primary)'
+                  }}>Class</th>
+                  <th style={{ 
+                    padding: '12px', 
+                    border: '1px solid var(--border-color)', 
+                    textAlign: 'center',
+                    color: 'var(--text-primary)'
+                  }}>Present</th>
+                  <th style={{ 
+                    padding: '12px', 
+                    border: '1px solid var(--border-color)', 
+                    textAlign: 'center',
+                    color: 'var(--text-primary)'
+                  }}>Absent</th>
+                  <th style={{ 
+                    padding: '12px', 
+                    border: '1px solid var(--border-color)', 
+                    textAlign: 'center',
+                    color: 'var(--text-primary)'
+                  }}>Total</th>
+                  <th style={{ 
+                    padding: '12px', 
+                    border: '1px solid var(--border-color)', 
+                    textAlign: 'center',
+                    color: 'var(--text-primary)'
+                  }}>Percentage</th>
                 </tr>
               </thead>
               <tbody>
                 {classWiseData.map((classData, index) => (
                   <tr key={index}>
-                    <td style={{ padding: '12px', border: '1px solid #ddd' }}>
+                    <td style={{ 
+                      padding: '12px', 
+                      border: '1px solid var(--border-color)',
+                      color: 'var(--text-primary)'
+                    }}>
                       Class {classData.class}{classData.section}
                     </td>
-                    <td style={{ padding: '12px', border: '1px solid #ddd', textAlign: 'center', color: '#2e7d32' }}>
+                    <td style={{ 
+                      padding: '12px', 
+                      border: '1px solid var(--border-color)', 
+                      textAlign: 'center', 
+                      color: '#34a853' 
+                    }}>
                       {classData.present}
                     </td>
-                    <td style={{ padding: '12px', border: '1px solid #ddd', textAlign: 'center', color: '#c62828' }}>
+                    <td style={{ 
+                      padding: '12px', 
+                      border: '1px solid var(--border-color)', 
+                      textAlign: 'center', 
+                      color: '#ea4335' 
+                    }}>
                       {classData.absent}
                     </td>
-                    <td style={{ padding: '12px', border: '1px solid #ddd', textAlign: 'center' }}>
+                    <td style={{ 
+                      padding: '12px', 
+                      border: '1px solid var(--border-color)', 
+                      textAlign: 'center',
+                      color: 'var(--text-primary)'
+                    }}>
                       {classData.total}
                     </td>
                     <td style={{ 
                       padding: '12px', 
-                      border: '1px solid #ddd', 
+                      border: '1px solid var(--border-color)', 
                       textAlign: 'center',
-                      color: classData.percentage >= 75 ? '#2e7d32' : classData.percentage >= 50 ? '#f57c00' : '#c62828'
+                      color: classData.percentage >= 75 ? '#34a853' : classData.percentage >= 50 ? '#fbbc04' : '#ea4335'
                     }}>
                       {classData.percentage}%
                     </td>
@@ -530,7 +562,16 @@ const Reports = ({ user }) => {
 
       {/* Detailed Attendance Report */}
       <div className="card">
-        <h2 style={{ marginBottom: '20px', color: '#333' }}>📋 Detailed Attendance Report</h2>
+        <h2 style={{ 
+          marginBottom: '20px', 
+          color: 'var(--text-primary)',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '10px'
+        }}>
+          <Icon name="ClipboardCheck" size={24} color="var(--primary-color)" />
+          Detailed Attendance Report
+        </h2>
         
         {loading ? (
           <div className="loading">Loading report data...</div>
@@ -538,12 +579,15 @@ const Reports = ({ user }) => {
           <div style={{ 
             textAlign: 'center', 
             padding: '40px', 
-            color: '#666',
-            backgroundColor: '#f8f9fa',
+            color: 'var(--text-secondary)',
+            backgroundColor: 'var(--background-color)',
+            border: '1px solid var(--border-color)',
             borderRadius: '8px'
           }}>
-            <div style={{ fontSize: '3rem', marginBottom: '10px' }}>📊</div>
-            <h3>No attendance data found</h3>
+            <div style={{ marginBottom: '16px' }}>
+              <Icon name="BarChart" size={48} color="var(--text-disabled)" />
+            </div>
+            <h3 style={{ color: 'var(--text-primary)' }}>No attendance data found</h3>
             <p>Select a different date or ensure attendance has been marked</p>
           </div>
         ) : (
@@ -551,57 +595,57 @@ const Reports = ({ user }) => {
             <table style={{ 
               width: '100%', 
               borderCollapse: 'collapse',
-              backgroundColor: 'white'
+              backgroundColor: 'var(--surface-color)'
             }}>
               <thead>
-                <tr style={{ backgroundColor: '#f5f5f5' }}>
-                  <th style={{ padding: '12px', border: '1px solid #ddd', textAlign: 'left' }}>Date</th>
-                  <th style={{ padding: '12px', border: '1px solid #ddd', textAlign: 'left' }}>Roll No.</th>
-                  <th style={{ padding: '12px', border: '1px solid #ddd', textAlign: 'left' }}>Student Name</th>
-                  <th style={{ padding: '12px', border: '1px solid #ddd', textAlign: 'center' }}>Class</th>
-                  <th style={{ padding: '12px', border: '1px solid #ddd', textAlign: 'center' }}>Status</th>
-                  <th style={{ padding: '12px', border: '1px solid #ddd', textAlign: 'center' }}>Time In</th>
-                  <th style={{ padding: '12px', border: '1px solid #ddd', textAlign: 'center' }}>Method</th>
+                <tr style={{ backgroundColor: 'var(--background-color)' }}>
+                  <th style={{ padding: '12px', border: '1px solid var(--border-color)', textAlign: 'left', color: 'var(--text-primary)' }}>Date</th>
+                  <th style={{ padding: '12px', border: '1px solid var(--border-color)', textAlign: 'left', color: 'var(--text-primary)' }}>Roll No.</th>
+                  <th style={{ padding: '12px', border: '1px solid var(--border-color)', textAlign: 'left', color: 'var(--text-primary)' }}>Student Name</th>
+                  <th style={{ padding: '12px', border: '1px solid var(--border-color)', textAlign: 'center', color: 'var(--text-primary)' }}>Class</th>
+                  <th style={{ padding: '12px', border: '1px solid var(--border-color)', textAlign: 'center', color: 'var(--text-primary)' }}>Status</th>
+                  <th style={{ padding: '12px', border: '1px solid var(--border-color)', textAlign: 'center', color: 'var(--text-primary)' }}>Time In</th>
+                  <th style={{ padding: '12px', border: '1px solid var(--border-color)', textAlign: 'center', color: 'var(--text-primary)' }}>Method</th>
                 </tr>
               </thead>
               <tbody>
                 {attendanceData.map((record, index) => (
                   <tr key={index} style={{ 
-                    backgroundColor: record.status === 'present' ? '#f1f8e9' : '#ffebee' 
+                    backgroundColor: record.status === 'present' ? 'var(--background-color)' : 'var(--background-color)'
                   }}>
-                    <td style={{ padding: '12px', border: '1px solid #ddd' }}>
+                    <td style={{ padding: '12px', border: '1px solid var(--border-color)', color: 'var(--text-primary)' }}>
                       {moment(record.date).format('MMM DD, YYYY')}
                     </td>
-                    <td style={{ padding: '12px', border: '1px solid #ddd' }}>
+                    <td style={{ padding: '12px', border: '1px solid var(--border-color)', color: 'var(--text-primary)' }}>
                       {record.roll_number}
                     </td>
-                    <td style={{ padding: '12px', border: '1px solid #ddd' }}>
+                    <td style={{ padding: '12px', border: '1px solid var(--border-color)', color: 'var(--text-primary)' }}>
                       {record.name}
                     </td>
-                    <td style={{ padding: '12px', border: '1px solid #ddd', textAlign: 'center' }}>
+                    <td style={{ padding: '12px', border: '1px solid var(--border-color)', textAlign: 'center', color: 'var(--text-primary)' }}>
                       {record.class}{record.section}
                     </td>
                     <td style={{ 
                       padding: '12px', 
-                      border: '1px solid #ddd', 
+                      border: '1px solid var(--border-color)', 
                       textAlign: 'center',
-                      color: record.status === 'present' ? '#2e7d32' : '#c62828',
+                      color: record.status === 'present' ? '#34a853' : '#ea4335',
                       fontWeight: '500'
                     }}>
                       {record.status === 'present' ? '✅ Present' : '❌ Absent'}
                     </td>
-                    <td style={{ padding: '12px', border: '1px solid #ddd', textAlign: 'center' }}>
+                    <td style={{ padding: '12px', border: '1px solid var(--border-color)', textAlign: 'center', color: 'var(--text-primary)' }}>
                       {record.time_in || '-'}
                     </td>
-                    <td style={{ padding: '12px', border: '1px solid #ddd', textAlign: 'center' }}>
+                    <td style={{ padding: '12px', border: '1px solid var(--border-color)', textAlign: 'center' }}>
                       <span style={{ 
                         padding: '4px 8px', 
                         borderRadius: '12px', 
                         fontSize: '0.8rem',
-                        backgroundColor: record.method === 'manual' ? '#e3f2fd' : 
-                                        record.method === 'facial' ? '#f3e5f5' : '#e8f5e8',
-                        color: record.method === 'manual' ? '#1565c0' : 
-                               record.method === 'facial' ? '#7b1fa2' : '#2e7d32'
+                        backgroundColor: record.method === 'manual' ? 'var(--primary-color)' : 
+                                        record.method === 'facial' ? 'var(--warning-color)' : 'var(--secondary-color)',
+                        color: 'var(--surface-color)',
+                        opacity: '0.9'
                       }}>
                         {record.method}
                       </span>
@@ -615,9 +659,13 @@ const Reports = ({ user }) => {
       </div>
 
       {/* Government Reporting */}
-      <div className="card" style={{ backgroundColor: '#fff3cd' }}>
-        <h3 style={{ color: '#856404', marginBottom: '15px' }}>🏛️ Government Reporting</h3>
-        <div style={{ fontSize: '0.9rem', color: '#856404', lineHeight: '1.6' }}>
+      <div className="card" style={{ 
+        backgroundColor: 'var(--background-color)', 
+        border: '2px solid var(--warning-color)',
+        borderRadius: '12px'
+      }}>
+        <h3 style={{ color: 'var(--warning-color)', marginBottom: '15px' }}>🏛️ Government Reporting</h3>
+        <div style={{ fontSize: '0.9rem', color: 'var(--text-primary)', lineHeight: '1.6' }}>
           <p>This system helps maintain accurate records for government schemes:</p>
           <ul style={{ marginLeft: '20px' }}>
             <li><strong>Mid-day Meal Scheme:</strong> Daily attendance for meal planning</li>
@@ -628,11 +676,11 @@ const Reports = ({ user }) => {
           <div style={{ 
             marginTop: '15px', 
             padding: '10px', 
-            backgroundColor: '#fff', 
+            backgroundColor: 'var(--surface-color)', 
             borderRadius: '4px',
-            border: '1px solid #ffc107'
+            border: '1px solid var(--warning-color)'
           }}>
-            <strong>📋 Export formats available:</strong> CSV for Excel, PDF for printing, and JSON for digital systems
+            <strong style={{ color: 'var(--warning-color)' }}>📋 Export formats available:</strong> CSV for Excel, PDF for printing, and JSON for digital systems
           </div>
         </div>
       </div>

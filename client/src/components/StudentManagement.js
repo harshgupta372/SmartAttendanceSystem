@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
+import { Icon } from './Icons';
 
 const StudentManagement = ({ user }) => {
   const [students, setStudents] = useState([]);
@@ -101,10 +102,17 @@ const StudentManagement = ({ user }) => {
   return (
     <div>
       <div style={{ marginBottom: '30px' }}>
-        <h1 style={{ color: '#333', marginBottom: '10px' }}>
-          👥 Student Management
+        <h1 style={{ 
+          color: 'var(--text-primary)', 
+          marginBottom: '10px',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '10px'
+        }}>
+          <Icon name="Users" size={28} color="var(--primary-color)" />
+          Student Management
         </h1>
-        <p style={{ color: '#666', fontSize: '1.1rem' }}>
+        <p style={{ color: 'var(--text-secondary)', fontSize: '1.1rem' }}>
           Add, edit, and manage student information
         </p>
       </div>
@@ -120,7 +128,16 @@ const StudentManagement = ({ user }) => {
           alignItems: 'center',
           marginBottom: '20px'
         }}>
-          <h2 style={{ color: '#333', margin: 0 }}>📚 Students List</h2>
+          <h2 style={{ 
+            color: 'var(--text-primary)', 
+            margin: 0,
+            display: 'flex',
+            alignItems: 'center',
+            gap: '10px'
+          }}>
+            <Icon name="BookOpen" size={24} color="var(--primary-color)" />
+            Students List
+          </h2>
           <button
             onClick={() => setShowAddForm(!showAddForm)}
             className="btn btn-primary"
@@ -133,12 +150,22 @@ const StudentManagement = ({ user }) => {
         {/* Add Student Form */}
         {showAddForm && (
           <div style={{ 
-            backgroundColor: '#f8f9fa', 
+            backgroundColor: 'var(--background-color)', 
+            border: '1px solid var(--border-color)',
             padding: '20px', 
             borderRadius: '8px',
             marginBottom: '30px'
           }}>
-            <h3 style={{ marginBottom: '20px', color: '#333' }}>➕ Add New Student</h3>
+            <h3 style={{ 
+              marginBottom: '20px', 
+              color: 'var(--text-primary)',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '10px'
+            }}>
+              <Icon name="UserPlus" size={20} color="var(--primary-color)" />
+              Add New Student
+            </h3>
             <form onSubmit={handleAddStudent}>
               <div style={{ 
                 display: 'grid', 
@@ -253,7 +280,7 @@ const StudentManagement = ({ user }) => {
                   onChange={handleInputChange}
                   accept="image/*"
                 />
-                <small style={{ color: '#666', display: 'block', marginTop: '5px' }}>
+                <small style={{ color: 'var(--text-secondary)', display: 'block', marginTop: '5px' }}>
                   Upload a clear photo for facial recognition (optional)
                 </small>
               </div>
@@ -282,8 +309,9 @@ const StudentManagement = ({ user }) => {
           <div style={{ 
             textAlign: 'center', 
             padding: '40px', 
-            color: '#666',
-            backgroundColor: '#f8f9fa',
+            color: 'var(--text-secondary)',
+            backgroundColor: 'var(--background-color)',
+            border: '1px solid var(--border-color)',
             borderRadius: '8px'
           }}>
             <div style={{ fontSize: '3rem', marginBottom: '10px' }}>👥</div>
@@ -295,9 +323,10 @@ const StudentManagement = ({ user }) => {
             <div style={{ 
               marginBottom: '20px', 
               padding: '10px', 
-              backgroundColor: '#e3f2fd', 
+              backgroundColor: 'var(--background-color)', 
+              border: '1px solid var(--primary-color)',
               borderRadius: '4px',
-              color: '#1565c0'
+              color: 'var(--primary-color)'
             }}>
               📊 Total Students: {students.length}
             </div>
@@ -312,13 +341,15 @@ const StudentManagement = ({ user }) => {
                         Class {student.class}{student.section} • Roll: {student.roll_number}
                       </div>
                       {student.parent_contact && (
-                        <div style={{ fontSize: '0.8rem', color: '#666', marginTop: '5px' }}>
-                          📞 {student.parent_contact}
+                        <div className="student-contact">
+                          <Icon name="Phone" size={12} color="var(--text-disabled)" />
+                          <span>{student.parent_contact}</span>
                         </div>
                       )}
                       {student.rfid_tag && (
-                        <div style={{ fontSize: '0.8rem', color: '#666', marginTop: '2px' }}>
-                          🏷️ RFID: {student.rfid_tag}
+                        <div className="student-rfid">
+                          <Icon name="Tag" size={12} color="var(--text-disabled)" />
+                          <span>RFID: {student.rfid_tag}</span>
                         </div>
                       )}
                     </div>
@@ -326,7 +357,7 @@ const StudentManagement = ({ user }) => {
                       {student.photo_path && (
                         <span style={{ 
                           fontSize: '0.8rem', 
-                          color: '#4caf50',
+                          color: 'var(--secondary-color)',
                           display: 'flex',
                           alignItems: 'center',
                           gap: '5px'
@@ -336,7 +367,7 @@ const StudentManagement = ({ user }) => {
                       )}
                       <span style={{ 
                         fontSize: '0.8rem', 
-                        color: '#666',
+                        color: 'var(--text-disabled)',
                         textAlign: 'right'
                       }}>
                         Added: {new Date(student.created_at).toLocaleDateString()}
@@ -351,8 +382,20 @@ const StudentManagement = ({ user }) => {
       </div>
 
       {/* Bulk Actions */}
-      <div className="card" style={{ backgroundColor: '#f8f9fa' }}>
-        <h3 style={{ color: '#333', marginBottom: '15px' }}>🔧 Bulk Actions</h3>
+      <div className="card" style={{ 
+        backgroundColor: 'var(--background-color)', 
+        border: '1px solid var(--border-color)' 
+      }}>
+        <h3 style={{ 
+          color: 'var(--text-primary)', 
+          marginBottom: '15px',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '10px'
+        }}>
+          <Icon name="Settings" size={20} color="var(--primary-color)" />
+          Bulk Actions
+        </h3>
         <div style={{ 
           display: 'grid', 
           gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', 
@@ -361,31 +404,55 @@ const StudentManagement = ({ user }) => {
           <button 
             className="btn btn-secondary"
             style={{ padding: '12px' }}
-            onClick={() => alert('Export feature coming soon!')}
+            onClick={() => alert('Time Table feature coming soon!')}
           >
-            📊 Export to Excel
+            📊 Time Table
           </button>
           <button 
             className="btn btn-secondary"
             style={{ padding: '12px' }}
-            onClick={() => alert('Import feature coming soon!')}
+            onClick={() => alert('Events feature coming soon!')}
           >
-            📥 Import from CSV
+            📥 Events
           </button>
           <button 
             className="btn btn-secondary"
             style={{ padding: '12px' }}
-            onClick={() => alert('Print feature coming soon!')}
+            onClick={() => alert('Academic Calender feature coming soon!')}
           >
-            🖨️ Print List
+            🖨️ Academic Calender
+          </button>
+          <button 
+            className="btn btn-danger"
+            style={{ padding: '12px' }}
+            onClick={() => {
+              if (window.confirm('Are you sure you want to clear all stored data? This will log you out and reset everything.')) {
+                localStorage.clear();
+                window.location.reload();
+              }
+            }}
+          >
+            🗑️ Clear All Data
           </button>
         </div>
       </div>
 
       {/* Instructions */}
-      <div className="card" style={{ backgroundColor: '#fff3cd' }}>
-        <h3 style={{ color: '#856404', marginBottom: '15px' }}>💡 Tips for Rural Schools</h3>
-        <div style={{ fontSize: '0.9rem', color: '#856404', lineHeight: '1.6' }}>
+      <div className="card" style={{ 
+        backgroundColor: 'var(--background-color)', 
+        border: '1px solid var(--warning-color)' 
+      }}>
+        <h3 style={{ 
+          color: 'var(--text-primary)', 
+          marginBottom: '15px',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '10px'
+        }}>
+          <Icon name="Info" size={20} color="var(--warning-color)" />
+          Tips for Rural Schools
+        </h3>
+        <div style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', lineHeight: '1.6' }}>
           <p>• <strong>RFID Tags:</strong> Use low-cost RFID stickers or cards for quick attendance</p>
           <p>• <strong>Photos:</strong> Take clear photos in good lighting for better facial recognition</p>
           <p>• <strong>Roll Numbers:</strong> Use consistent format like ClassSection + Number (e.g., 5A001)</p>

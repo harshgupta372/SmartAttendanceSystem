@@ -11,6 +11,9 @@ import StudentManagement from './components/StudentManagement';
 import Reports from './components/Reports';
 import Navbar from './components/Navbar';
 
+// Context
+import { ThemeProvider } from './contexts/ThemeContext';
+
 // Set up axios defaults
 axios.defaults.baseURL = process.env.NODE_ENV === 'production' ? '' : 'http://localhost:5000';
 
@@ -52,52 +55,54 @@ function App() {
   }
 
   return (
-    <Router>
-      <div className="app-container">
-        {user && <Navbar user={user} onLogout={handleLogout} />}
-        
-        <main className="main-content">
-          <Routes>
-            <Route 
-              path="/login" 
-              element={
-                user ? <Navigate to="/dashboard" /> : <Login onLogin={handleLogin} />
-              } 
-            />
-            <Route 
-              path="/dashboard" 
-              element={
-                user ? <Dashboard user={user} /> : <Navigate to="/login" />
-              } 
-            />
-            <Route 
-              path="/attendance" 
-              element={
-                user ? <AttendanceMarking user={user} /> : <Navigate to="/login" />
-              } 
-            />
-            <Route 
-              path="/students" 
-              element={
-                user ? <StudentManagement user={user} /> : <Navigate to="/login" />
-              } 
-            />
-            <Route 
-              path="/reports" 
-              element={
-                user ? <Reports user={user} /> : <Navigate to="/login" />
-              } 
-            />
-            <Route 
-              path="/" 
-              element={
-                user ? <Navigate to="/dashboard" /> : <Navigate to="/login" />
-              } 
-            />
-          </Routes>
-        </main>
-      </div>
-    </Router>
+    <ThemeProvider>
+      <Router>
+        <div className="app-container">
+          {user && <Navbar user={user} onLogout={handleLogout} />}
+          
+          <main className="main-content">
+            <Routes>
+              <Route 
+                path="/login" 
+                element={
+                  user ? <Navigate to="/dashboard" /> : <Login onLogin={handleLogin} />
+                } 
+              />
+              <Route 
+                path="/dashboard" 
+                element={
+                  user ? <Dashboard user={user} /> : <Navigate to="/login" />
+                } 
+              />
+              <Route 
+                path="/attendance" 
+                element={
+                  user ? <AttendanceMarking user={user} /> : <Navigate to="/login" />
+                } 
+              />
+              <Route 
+                path="/students" 
+                element={
+                  user ? <StudentManagement user={user} /> : <Navigate to="/login" />
+                } 
+              />
+              <Route 
+                path="/reports" 
+                element={
+                  user ? <Reports user={user} /> : <Navigate to="/login" />
+                } 
+              />
+              <Route 
+                path="/" 
+                element={
+                  user ? <Navigate to="/dashboard" /> : <Navigate to="/login" />
+                } 
+              />
+            </Routes>
+          </main>
+        </div>
+      </Router>
+    </ThemeProvider>
   );
 }
 

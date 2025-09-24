@@ -2,7 +2,7 @@ import React, { useRef, useEffect, useState } from 'react';
 import * as faceapi from 'face-api.js';
 import FaceRegistration from './FaceRegistration';
 
-const FaceRecognition = ({ onRecognitionResult, students = [], isActive }) => {
+const FaceRecognition = ({ onRecognitionResult, students = [], isActive, onCameraStatusChange }) => {
   // Mock students if none provided
   const mockStudents = [
     { id: '1', name: 'Arjun Patel', class: '5', section: 'A', roll_number: '5A001' },
@@ -26,17 +26,29 @@ const FaceRecognition = ({ onRecognitionResult, students = [], isActive }) => {
   const [status, setStatus] = useState('Loading AI models...');
   const [showRegistration, setShowRegistration] = useState(false);
   const [pendingFaceData, setPendingFaceData] = useState(null);
+  const [showPermissionModal, setShowPermissionModal] = useState(false);
+  const [permissionError, setPermissionError] = useState(null);
 
   useEffect(() => {
     loadModels();
   }, []);
 
   useEffect(() => {
+    const currentVideo = videoRef.current;
+    
     if (modelsLoaded && isActive) {
       startVideo();
     } else if (!isActive) {
       stopVideo();
     }
+    
+    // Cleanup function to stop video when component unmounts or dependencies change
+    return () => {
+      if (currentVideo && currentVideo.srcObject) {
+        const tracks = currentVideo.srcObject.getTracks();
+        tracks.forEach(track => track.stop());
+      }
+    };
   }, [modelsLoaded, isActive]);
 
   const loadModels = async () => {
@@ -87,16 +99,85 @@ const FaceRecognition = ({ onRecognitionResult, students = [], isActive }) => {
 
   const startVideo = async () => {
     try {
+      // Always show permission modal first for user awareness
+      setShowPermissionModal(true);
+      setStatus('Camera permission required...');
+      setPermissionError(null);
+      
+      // Check if camera permission is already denied
+      if (navigator.permissions) {
+        const permission = await navigator.permissions.query({ name: 'camera' });
+        if (permission.state === 'denied') {
+          setPermissionError('Camera access was previously denied. Please enable camera permissions in your browser settings.');
+          return;
+        }
+      }
+      
+    } catch (error) {
+      console.error('Error checking camera permission:', error);
+      // If permission API fails, still show the modal
+      setShowPermissionModal(true);
+      setStatus('Camera permission required...');
+    }
+  };
+
+  const requestCameraAccess = async () => {
+    try {
+      setStatus('Requesting camera access...');
+      
       const stream = await navigator.mediaDevices.getUserMedia({ 
-        video: { width: 720, height: 560 } 
+        video: { 
+          width: { ideal: 720 }, 
+          height: { ideal: 560 },
+          facingMode: 'user' // Front-facing camera
+        } 
       });
+      
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
         setStatus('Camera ready - Position your face in the frame');
+        setShowPermissionModal(false);
+        setPermissionError(null);
+        if (onCameraStatusChange) {
+          onCameraStatusChange(true);
+        }
       }
     } catch (error) {
       console.error('Error accessing camera:', error);
-      setStatus('Failed to access camera. Please check permissions.');
+      setShowPermissionModal(false);
+      
+      let errorMessage = 'Failed to access camera.';
+      
+      if (error.name === 'NotAllowedError') {
+        errorMessage = 'Camera access denied. Please allow camera permissions and try again.';
+        setPermissionError(errorMessage);
+        setShowPermissionModal(true);
+      } else if (error.name === 'NotFoundError') {
+        errorMessage = 'No camera found. Please connect a camera and try again.';
+      } else if (error.name === 'NotReadableError') {
+        errorMessage = 'Camera is being used by another application. Please close other apps and try again.';
+      } else if (error.name === 'OverconstrainedError') {
+        errorMessage = 'Camera constraints not supported. Trying with basic settings...';
+        // Try again with basic constraints
+        try {
+          const basicStream = await navigator.mediaDevices.getUserMedia({ video: true });
+          if (videoRef.current) {
+            videoRef.current.srcObject = basicStream;
+            setStatus('Camera ready with basic settings - Position your face in the frame');
+            if (onCameraStatusChange) {
+              onCameraStatusChange(true);
+            }
+            return;
+          }
+        } catch (basicError) {
+          errorMessage = 'Camera access failed even with basic settings.';
+        }
+      }
+      
+      setStatus(errorMessage);
+      if (onCameraStatusChange) {
+        onCameraStatusChange(false);
+      }
     }
   };
 
@@ -105,7 +186,14 @@ const FaceRecognition = ({ onRecognitionResult, students = [], isActive }) => {
       const tracks = videoRef.current.srcObject.getTracks();
       tracks.forEach(track => track.stop());
       videoRef.current.srcObject = null;
+      setStatus('Camera stopped');
+      if (onCameraStatusChange) {
+        onCameraStatusChange(false);
+      }
     }
+    // Also hide permission modal if it's showing
+    setShowPermissionModal(false);
+    setPermissionError(null);
   };
 
   const handleVideoPlay = () => {
@@ -379,49 +467,68 @@ const FaceRecognition = ({ onRecognitionResult, students = [], isActive }) => {
           <div style={{ fontSize: '0.8rem' }}>
             👤 Registered: {Object.keys(faceDescriptors).length} | 
             👥 Students: {availableStudents.length} |
-            Modal: {showRegistration ? 'Open' : 'Closed'}
+            📹 Camera: {isActive ? 'Active' : 'Inactive'} |
+            🔐 Modal: {showPermissionModal ? 'Shown' : 'Hidden'}
           </div>
         </div>
       </div>
       
-      <div style={{ position: 'relative', display: 'inline-block' }}>
-        <video
-          ref={videoRef}
-          autoPlay
-          playsInline
-          muted
-          onPlay={handleVideoPlay}
-          style={{ 
-            width: '100%', 
-            maxWidth: '640px', 
-            borderRadius: '8px',
-            border: '2px solid #4caf50'
-          }}
-        />
-        <canvas
-          ref={canvasRef}
-          style={{ 
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            pointerEvents: 'none'
-          }}
-        />
-      </div>
+      {!isActive && (
+        <div style={{
+          padding: '20px',
+          backgroundColor: 'var(--background-color)',
+          borderRadius: '8px',
+          border: '2px dashed var(--border-color)',
+          marginBottom: '20px',
+          color: 'var(--text-secondary)'
+        }}>
+          <h3 style={{ margin: '0 0 10px 0', color: 'var(--text-primary)' }}>📹 Camera Not Active</h3>
+          <p style={{ margin: 0, color: 'var(--text-secondary)' }}>
+            Click the "Start Camera" button above to begin facial recognition.
+          </p>
+        </div>
+      )}
       
-      <div style={{ marginTop: '20px' }}>
-        <button
-          onClick={detectFaces}
-          disabled={isDetecting || !isActive}
-          className="btn btn-success"
-          style={{ 
-            padding: '12px 24px', 
-            fontSize: '1rem',
-            marginRight: '10px'
-          }}
-        >
-          {isDetecting ? '🔄 Detecting...' : '🎯 Detect & Recognize Face'}
-        </button>
+      {isActive && (
+        <>
+          <div style={{ position: 'relative', display: 'inline-block' }}>
+            <video
+              ref={videoRef}
+              autoPlay
+              playsInline
+              muted
+              onPlay={handleVideoPlay}
+              style={{ 
+                width: '100%', 
+                maxWidth: '640px', 
+                borderRadius: '8px',
+                border: '2px solid #4caf50'
+              }}
+            />
+            <canvas
+              ref={canvasRef}
+              style={{ 
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                pointerEvents: 'none'
+              }}
+            />
+          </div>
+          
+          <div style={{ marginTop: '20px' }}>
+            <button
+              onClick={detectFaces}
+              disabled={isDetecting || !isActive}
+              className="btn btn-success"
+              style={{ 
+                padding: '12px 24px', 
+                fontSize: '1rem',
+                marginRight: '10px'
+              }}
+            >
+              {isDetecting ? '🔄 Detecting...' : '🎯 Detect & Recognize Face'}
+            </button>
         
         <button
           onClick={() => {
@@ -449,33 +556,36 @@ const FaceRecognition = ({ onRecognitionResult, students = [], isActive }) => {
           🗑️ Clear All Faces
         </button>
 
-        <button
-          onClick={() => {
-            // Test registration modal
-            const testFaceData = {
-              descriptor: Array.from({length: 128}, () => Math.random()),
-              detection: { confidence: 0.9 }
-            };
-            setPendingFaceData(testFaceData);
-            setShowRegistration(true);
-            setStatus('Test registration modal opened');
-          }}
-          className="btn btn-primary"
-          style={{ padding: '12px 24px' }}
-        >
-          🧪 Test Registration
-        </button>
-      </div>
+            {/* <button
+              onClick={() => {
+                // Test registration modal
+                const testFaceData = {
+                  descriptor: Array.from({length: 128}, () => Math.random()),
+                  detection: { confidence: 0.9 }
+                };
+                setPendingFaceData(testFaceData);
+                setShowRegistration(true);
+                setStatus('Test registration modal opened');
+              }}
+              className="btn btn-primary"
+              style={{ padding: '12px 24px' }}
+            >
+              🧪 Test Registration
+            </button> */}
+          </div>
+        </>
+      )}
       
       <div style={{ 
         marginTop: '15px', 
         fontSize: '0.9rem', 
-        color: '#666',
-        backgroundColor: '#f8f9fa',
-        padding: '10px',
-        borderRadius: '8px'
+        color: 'var(--text-primary)',
+        backgroundColor: 'var(--background-color)',
+        padding: '15px',
+        borderRadius: '8px',
+        border: '1px solid var(--border-color)'
       }}>
-        <strong>Instructions:</strong>
+        <strong style={{ color: 'var(--text-primary)' }}>Instructions:</strong>
         <br />
         1. Position your face clearly in the camera frame
         <br />
@@ -488,8 +598,114 @@ const FaceRecognition = ({ onRecognitionResult, students = [], isActive }) => {
         5. If your face isn't recognized, you'll be asked to register it
         <br />
         <br />
-        <strong>Note:</strong> If AI models fail to load, the system will use basic detection mode.
+        <strong style={{ color: 'var(--warning-color)' }}>Note:</strong> If AI models fail to load, the system will use basic detection mode.
       </div>
+
+      {/* Camera Permission Modal */}
+      {showPermissionModal && (
+        <div style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          backgroundColor: 'rgba(0, 0, 0, 0.8)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 9999
+        }}>
+          <div style={{
+            backgroundColor: 'var(--surface-color)',
+            padding: '30px',
+            borderRadius: '12px',
+            maxWidth: '500px',
+            width: '90%',
+            textAlign: 'center',
+            border: '1px solid var(--border-color)',
+            boxShadow: '0 10px 30px rgba(0, 0, 0, 0.3)'
+          }}>
+            <div style={{ fontSize: '48px', marginBottom: '20px' }}>📹</div>
+            <h2 style={{ color: 'var(--text-primary)', marginBottom: '15px' }}>
+              Camera Permission Required
+            </h2>
+            
+            {permissionError ? (
+              <>
+                <p style={{ color: 'var(--danger-color)', marginBottom: '20px', lineHeight: '1.6' }}>
+                  {permissionError}
+                </p>
+                <div style={{ marginBottom: '20px', padding: '15px', backgroundColor: 'var(--background-color)', borderRadius: '8px', textAlign: 'left' }}>
+                  <h4 style={{ color: 'var(--text-primary)', marginBottom: '10px' }}>To enable camera access:</h4>
+                  <ol style={{ color: 'var(--text-secondary)', lineHeight: '1.6', paddingLeft: '20px' }}>
+                    <li>Click the camera icon in your browser's address bar</li>
+                    <li>Select "Allow" for camera permissions</li>
+                    <li>Refresh the page if needed</li>
+                    <li>Try starting the camera again</li>
+                  </ol>
+                </div>
+                <div style={{ display: 'flex', gap: '10px', justifyContent: 'center' }}>
+                  <button
+                    onClick={() => {
+                      setShowPermissionModal(false);
+                      setPermissionError(null);
+                    }}
+                    className="btn btn-secondary"
+                  >
+                    Close
+                  </button>
+                  <button
+                    onClick={() => {
+                      setShowPermissionModal(false);
+                      setPermissionError(null);
+                      setTimeout(() => requestCameraAccess(), 500);
+                    }}
+                    className="btn btn-primary"
+                  >
+                    Try Again
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <p style={{ color: 'var(--text-secondary)', marginBottom: '20px', lineHeight: '1.6' }}>
+                  This application needs access to your camera for facial recognition.
+                  Please click "Allow" when prompted by your browser.
+                </p>
+                <div style={{ marginBottom: '20px', padding: '15px', backgroundColor: 'var(--background-color)', borderRadius: '8px' }}>
+                  <h4 style={{ color: 'var(--text-primary)', marginBottom: '10px' }}>🔒 Privacy Notice:</h4>
+                  <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', lineHeight: '1.5' }}>
+                    Your camera feed is processed locally on your device. No video data is sent to external servers.
+                    Face recognition data is stored locally in your browser.
+                  </p>
+                </div>
+                <div style={{ display: 'flex', gap: '10px', justifyContent: 'center' }}>
+                  <button
+                    onClick={() => {
+                      setShowPermissionModal(false);
+                      if (onCameraStatusChange) {
+                        onCameraStatusChange(false);
+                      }
+                    }}
+                    className="btn btn-secondary"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={() => {
+                      setShowPermissionModal(false);
+                      setTimeout(() => requestCameraAccess(), 300);
+                    }}
+                    className="btn btn-primary"
+                  >
+                    Allow Camera Access
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Face Registration Modal */}
       {showRegistration && pendingFaceData && (
