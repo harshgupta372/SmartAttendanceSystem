@@ -11,7 +11,7 @@ const path = require('path');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
-const JWT_SECRET = 'rural_school_attendance_secret_key';
+const JWT_SECRET = process.env.JWT_SECRET || 'rural_school_attendance_secret_key';
 
 // Middleware
 app.use(cors());
@@ -635,8 +635,9 @@ if (process.env.NODE_ENV === 'production') {
     });
 }
 
-app.listen(PORT, () => {
+app.listen(PORT, '0.0.0.0', () => {
     console.log(`Server running on port ${PORT}` );
+    console.log('Environment:', process.env.NODE_ENV || 'development');
     console.log('Default login credentials:');
     console.log('Admin - Username: vaibhav, Password: codechef');
     console.log('Admin - Username: harsh, Password: tooharsh');
