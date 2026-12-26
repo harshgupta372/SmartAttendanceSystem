@@ -4,16 +4,7 @@ import FaceRegistration from './FaceRegistration';
 
 const FaceRecognition = ({ onRecognitionResult, students = [], isActive, onCameraStatusChange }) => {
   // Mock students if none provided
-  const mockStudents = [
-    { id: '1', name: 'Arjun Patel', class: '5', section: 'A', roll_number: '5A001' },
-    { id: '2', name: 'Priya Sharma', class: '5', section: 'A', roll_number: '5A002' },
-    { id: '3', name: 'Rahul Kumar', class: '4', section: 'B', roll_number: '4B001' },
-    { id: '4', name: 'Sneha Gupta', class: '4', section: 'B', roll_number: '4B002' },
-    { id: '5', name: 'Vikram Singh', class: '3', section: 'A', roll_number: '3A001' }
-  ];
-  
-  // Use provided students or fallback to mock students
-  const availableStudents = students.length > 0 ? students : mockStudents;
+  const availableStudents = students;
   const videoRef = useRef();
   const canvasRef = useRef();
   const [modelsLoaded, setModelsLoaded] = useState(false);
@@ -272,13 +263,10 @@ const FaceRecognition = ({ onRecognitionResult, students = [], isActive, onCamer
           }
         } catch (detectionError) {
           console.error('Face-api detection error:', detectionError);
-          setStatus('AI detection failed. Using basic detection...');
-          await basicFaceDetection(video, canvas);
+          setStatus('Face detection failed. Please try again.');
         }
       } else {
-        // Fallback: Basic face detection using canvas
-        setStatus('Using basic face detection (AI models not loaded)...');
-        await basicFaceDetection(video, canvas);
+        setStatus('Face recognition models are not loaded. Use manual or RFID attendance.');
       }
     } catch (error) {
       console.error('Face detection error:', error);
@@ -286,100 +274,6 @@ const FaceRecognition = ({ onRecognitionResult, students = [], isActive, onCamer
     } finally {
       setIsDetecting(false);
     }
-  };
-
-  const basicFaceDetection = async (video, canvas) => {
-    const ctx = canvas.getContext('2d');
-    
-    // Draw current frame
-    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-    
-    // Get image data for basic processing
-    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    
-    // Simple face detection simulation (this is very basic)
-    const faceDetected = await simulateFaceDetection(imageData);
-    
-    if (faceDetected) {
-      // Draw a simple rectangle where we "detected" a face
-      ctx.strokeStyle = '#00ff00';
-      ctx.lineWidth = 3;
-      ctx.strokeRect(
-        canvas.width * 0.25, 
-        canvas.height * 0.2, 
-        canvas.width * 0.5, 
-        canvas.height * 0.6
-      );
-      
-      // Add text overlay
-      ctx.fillStyle = '#00ff00';
-      ctx.font = '16px Arial';
-      ctx.fillText('Face Detected!', canvas.width * 0.25, canvas.height * 0.15);
-      
-      setStatus('Basic face detected! Click again to select a student...');
-      
-      // Show a simple selection for demo
-      setTimeout(() => {
-        if (availableStudents.length > 0) {
-          // Create a mock face data for registration
-          const mockFaceData = {
-            descriptor: Array.from({length: 128}, () => Math.random()), // Mock descriptor
-            detection: { confidence: 0.8 }
-          };
-          console.log('Setting face data for registration:', mockFaceData);
-          setPendingFaceData(mockFaceData);
-          setShowRegistration(true);
-          console.log('Registration modal should now be visible');
-        } else {
-          console.log('No students available for registration');
-        }
-      }, 1000);
-    } else {
-      setStatus('No face detected. Please position yourself clearly in the frame.');
-      
-      // Draw guide rectangle
-      ctx.strokeStyle = '#ff6b6b';
-      ctx.lineWidth = 2;
-      ctx.setLineDash([5, 5]);
-      ctx.strokeRect(
-        canvas.width * 0.25, 
-        canvas.height * 0.2, 
-        canvas.width * 0.5, 
-        canvas.height * 0.6
-      );
-      
-      ctx.fillStyle = '#ff6b6b';
-      ctx.font = '14px Arial';
-      ctx.fillText('Position your face here', canvas.width * 0.28, canvas.height * 0.15);
-    }
-  };
-
-  const simulateFaceDetection = async (imageData) => {
-    // Simple brightness-based detection (very basic)
-    const data = imageData.data;
-    let totalBrightness = 0;
-    let pixelCount = 0;
-    
-    // Sample pixels in the center area where face would likely be
-    const centerX = imageData.width / 2;
-    const centerY = imageData.height / 2;
-    const sampleSize = 50;
-    
-    for (let x = centerX - sampleSize; x < centerX + sampleSize; x++) {
-      for (let y = centerY - sampleSize; y < centerY + sampleSize; y++) {
-        const index = (y * imageData.width + x) * 4;
-        if (index < data.length) {
-          const brightness = (data[index] + data[index + 1] + data[index + 2]) / 3;
-          totalBrightness += brightness;
-          pixelCount++;
-        }
-      }
-    }
-    
-    const avgBrightness = totalBrightness / pixelCount;
-    
-    // Very simple heuristic: if there's reasonable brightness variation, assume face
-    return avgBrightness > 50 && avgBrightness < 200;
   };
 
   const processFaceDescriptors = async (detections) => {
