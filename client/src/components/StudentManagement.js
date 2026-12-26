@@ -78,6 +78,17 @@ const StudentManagement = ({ user }) => {
     }
   };
 
+  const handleDelete = async (student) => {
+    if (!window.confirm(`Delete ${student.name} and their attendance records?`)) return;
+    try {
+      await axios.delete(`/api/students/${student.id}`);
+      fetchStudents();
+    } catch (error) {
+      setError('Failed to delete student');
+      setTimeout(() => setError(''), 3000);
+    }
+  };
+
   const generateRfidTag = () => {
     const tag = 'RFID' + Math.random().toString(36).substr(2, 8).toUpperCase();
     setNewStudent(prev => ({ ...prev, rfid_tag: tag }));
@@ -372,6 +383,9 @@ const StudentManagement = ({ user }) => {
                       }}>
                         Added: {new Date(student.created_at).toLocaleDateString()}
                       </span>
+                      <button type="button" className="btn btn-danger" onClick={() => handleDelete(student)}>
+                        Delete
+                      </button>
                     </div>
                   </div>
                 </div>
